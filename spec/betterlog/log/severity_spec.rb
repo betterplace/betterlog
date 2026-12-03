@@ -46,4 +46,3 @@ describe Betterlog::Log::Severity do
     end
   end
 end
-

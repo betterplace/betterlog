@@ -7,7 +7,7 @@ GemHadar do
   homepage    "http://github.com/betterplace/#{name}"
   summary     'Structured logging support for bp'
   description "This library provides structure json logging for our rails projects"
-  test_dir    'spec'
+  spec_dir    'spec'
   ignore      '.*.sw[pon]', 'pkg', 'Gemfile.lock', 'coverage', '.rvmrc',
     '.ruby-version', '.AppleDouble', 'tags', '.DS_Store', '.utilsrc',
     '.bundle', '.byebug_history', 'errors.lst', '.yardoc', 'doc',
