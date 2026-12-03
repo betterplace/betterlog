@@ -1,5 +1,32 @@
 # Changes
 
+## 2026-12-03 v2.6.0
+
+### Improvements
+- Moved deep key symbolization and circular reference handling from ingress to
+  egress in `Betterlog::Log::Event`.
+  - `Event#as_json` now performs the deep `symbolize_keys_recursive(circular:
+    :circular)` walk and key sorting, memoizing the result in `@as_json`.
+  - `Event#[]=` invalidates the `@as_json` cache.
+  - `Event#hash` and `Event#eql?` now route through `as_json`, inheriting
+    cycle-safety.
+  - Ingress methods (`Event.ify`, `Event#initialize`, `GlobalMetadata#add`, and
+    Sidekiq context merging) simplified to shallow `transform_keys(&:to_sym)`.
+- Added `.rspec` configuration to globally load `spec_helper` and enable color
+  output and backtraces.
+- Removed redundant `require 'spec_helper'` statements from individual spec
+  files.
+- Removed `require 'rspec'` from `spec/spec_helper.rb`.
+
+### Testing
+- Added specs for `Event#as_json` memoization, cache invalidation via `[]=`,
+  sorted keys, and deep symbolization.
+- Added specs for handling circular references via `[]=` and `GlobalMetadata`.
+- Added specs for `Event.ify` key normalization.
+- Added specs for `Event#eql?` and `Event#hash` with circular references.
+- Updated `legacy_event_formatter_spec.rb` to use `EOT` as the heredoc
+  delimiter to avoid collision with the Ruby `end` keyword.
+
 ## 2026-11-23 v2.5.2
 
 ### Build & CI
