@@ -2,7 +2,6 @@
 # to logging and debugging tools. In addition to holding the data
 # thread-global, this will also attempt to update current of error reporting
 # tools etc.
-
 module Betterlog
 
   # Thread-local storage for global metadata used to enrich log events.
@@ -29,7 +28,7 @@ module Betterlog
     # @param data [ Hash ] A hash containing the metadata to be added
     # @return [ Betterlog::GlobalMetadata ] Returns the GlobalMetadata instance itself
     def add(data)
-      data = data.symbolize_keys_recursive
+      data = data.to_h.transform_keys(&:to_sym)
       self.current = data | current
       self
     end

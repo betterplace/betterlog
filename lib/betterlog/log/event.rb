@@ -29,7 +29,7 @@ module Betterlog
       # @note Additional keyword arguments are passed through into the event data as-is.
       # @return [ Betterlog::Log::Event ] a new log event instance created from the input argument
       def self.ify(arg, **rest)
-        rest = rest.symbolize_keys_recursive(circular: :circular)
+        rest = rest.transform_keys(&:to_sym)
         if e = arg.ask_and_send(:exception)
           new(
             {
@@ -41,7 +41,7 @@ module Betterlog
         elsif message = arg.ask_and_send(:to_str)
           new({ message: } | rest)
         elsif hash = arg.ask_and_send(:to_hash)
-          new(hash | rest)
+          new(hash.transform_keys(&:to_sym) | rest)
         else
           message = "Logging #{arg.inspect}"
           new({ message: } | rest)
@@ -96,7 +96,7 @@ module Betterlog
       # @param data [ Hash ] a hash containing the initial data for the log event
       # @return [ Betterlog::Log::Event ] a new log event instance with processed data
       def initialize(data = {})
-        data = compute_data(data.symbolize_keys_recursive(circular: :circular))
+        data = data.to_h.transform_keys(&:to_sym)
         data[:severity] =
           begin
             Severity.new((data[:severity] || :debug))
@@ -106,7 +106,8 @@ module Betterlog
         unless data.key?(:message)
           data[:message] = "a #{data[:type]} type log message of severity #{data[:severity]}"
         end
-        @data = Hash[data.sort_by(&:first)]
+        @data    = compute_data(data)
+        @as_json = nil
       end
 
       # Returns a duplicate of the internal data hash for JSON serialization.
@@ -120,7 +121,7 @@ module Betterlog
       # @return [ Hash ] a duplicate of the internal data hash containing all
       #   log event attributes and metadata
       def as_json(*a)
-        @data.dup
+        @as_json ||= Hash[@data.symbolize_keys_recursive(circular: :circular).sort_by(&:first)]
       end
 
       # Converts the log event to a JSON string representation.
@@ -173,6 +174,7 @@ module Betterlog
       # @return [ Object ] the assigned value
       def []=(name, value)
         @data[name.to_sym] = value
+        @as_json = nil
       end
 
       # Retrieves a value from the event data hash using the provided name as a key.
@@ -240,7 +242,7 @@ module Betterlog
       # @return [ TrueClass, FalseClass ] true if both objects have equal internal data,
       #   false otherwise
       def eql?(other)
-        @data.eql? other.instance_variable_get(:@data)
+        as_json.eql? other.as_json
       end
 
       alias == eql?
@@ -255,7 +257,7 @@ module Betterlog
       #
       # @return [ Integer ] the hash value of the event's internal data structure
       def hash
-        @data.hash
+        as_json.hash
       end
 
       private
@@ -283,7 +285,7 @@ module Betterlog
         }
         d[:meta] ||= {}
         d[:meta] |= (GlobalMetadata.current |
-          (Sidekiq::Context.current&.symbolize_keys_recursive if defined?(Sidekiq::Context)))
+          (Sidekiq::Context.current&.transform_keys(&:to_sym) if defined?(Sidekiq::Context)))
         d
       end
     end
